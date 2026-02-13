@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Mine Planner - Drag & Drop</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #434343 0%, #000000 100%);
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #d4af37;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 1.1em;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        .control-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+        }
+        
+        .add-mine {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: white;
+        }
+        
+        .add-booster {
+            background: linear-gradient(135deg, #4169E1 0%, #1E90FF 100%);
+            color: white;
+        }
+        
+        .toggle-ranges {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .reset-btn {
+            background: linear-gradient(135deg, #ff5252 0%, #f48fb1 100%);
+            color: white;
+        }
+        
+        .load-suggested {
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%);
+            color: white;
+        }
+        
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #434343 0%, #000000 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        
+        .stat-card.success {
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%);
+        }
+        
+        .stat-card.warning {
+            background: linear-gradient(135deg, #ff9800 0%, #ffc107 100%);
+        }
+        
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+        
+        .stat-label {
+            font-size: 0.85em;
+            opacity: 0.9;
+        }
+        
+        .grid-wrapper {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            margin: 20px 0;
+            overflow: auto;
+            position: relative;
+        }
+        
+        .grid-container {
+            position: relative;
+            display: inline-block;
+            margin: 20px;
+        }
+        
+        canvas {
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: crosshair;
+            background: #2C2C2C;
+            image-rendering: pixelated;
+        }
+        
+        .legend {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #f8f9fa;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+        
+        .legend-color {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+        
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #d4af37;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        
+        .info-box h3 {
+            color: #d4af37;
+            margin-bottom: 10px;
+        }
+        
+        .instructions {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        
+        .instructions h3 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+        
+        .building-list {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        
+        .building-item {
+            padding: 8px;
+            margin: 5px 0;
+            background: white;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .building-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .mine-item {
+            border-left: 4px solid #FFD700;
+        }
+        
+        .booster-item {
+            border-left: 4px solid #4169E1;
+        }
+        
+        .delete-btn {
+            background: #ff5252;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.75em;
+        }
+        
+        .delete-btn:hover {
+            background: #d32f2f;
+        }
+        
+        kbd {
+            background: #f4f4f4;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            box-shadow: 0 1px 0 rgba(0,0,0,0.2);
+            color: #333;
+            display: inline-block;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            font-weight: bold;
+            line-height: 1;
+            padding: 2px 6px;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⛏️ Interactive Mine Planner</h1>
+        <p class="subtitle">Drag mines and boosters around - see coverage in real-time!</p>
+        
+        <div class="controls">
+            <button class="control-btn add-mine" onclick="addBuilding('mine')">➕ Add Mine (4×4)</button>
+            <button class="control-btn add-booster" onclick="addBuilding('booster')">➕ Add Booster (2×3)</button>
+            <button class="control-btn toggle-ranges" onclick="toggleRanges()">👁️ Toggle Ranges</button>
+            <button class="control-btn load-suggested" onclick="loadSuggested()">📋 Load Suggested Layout</button>
+            <button class="control-btn reset-btn" onclick="clearAll()">🗑️ Clear All</button>
+        </div>
+        
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);"></div>
+                <span>Mine (4×4) - No range effect</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(135deg, #4169E1 0%, #1E90FF 100%);"></div>
+                <span>Booster (2×3) - Drag to move</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: rgba(65, 105, 225, 0.3); border: 2px dashed #4169E1;"></div>
+                <span>Booster Coverage (7-stud radius)</span>
+            </div>
+        </div>
+        
+        <div id="stats" class="stats"></div>
+        
+        <div class="grid-wrapper">
+            <div class="grid-container">
+                <canvas id="mineCanvas"></canvas>
+            </div>
+        </div>
+        
+        <div class="instructions">
+            <h3>🎯 How to Use</h3>
+            <ul style="line-height: 1.8; margin-left: 20px;">
+                <li><strong>Click "Load Suggested Layout"</strong> to start with optimized configuration</li>
+                <li><strong>Add mines</strong> - Click "Add Mine" or press <kbd>1</kbd>, then click canvas</li>
+                <li><strong>Add boosters</strong> - Click booster button or press <kbd>2</kbd>, then click canvas</li>
+                <li><strong>Drag to move</strong> - Click and drag any mine or booster to reposition</li>
+                <li><strong>Delete items</strong> - Click to select (green outline), then press <kbd>Delete</kbd> or <kbd>Backspace</kbd></li>
+                <li><strong>Toggle ranges</strong> - Press <kbd>R</kbd> to show/hide effect circles</li>
+                <li><strong>Deselect</strong> - Press <kbd>Escape</kbd> or click empty space</li>
+            </ul>
+        </div>
+        
+        <div class="info-box">
+            <h3>📍 Current Buildings</h3>
+            <div id="buildingList" class="building-list"></div>
+        </div>
+        
+        <div class="info-box">
+            <h3>📊 Coverage Report</h3>
+            <div id="coverageReport"></div>
+        </div>
+    </div>
+    
+    <script>
+        const FIELD_WIDTH = 45; // 40-50 studs
+        const FIELD_HEIGHT = 20; // 16-24 studs
+        const BOOSTER_RADIUS = 7; // Based on your image
+        const MINE_SIZE = 4; // 4x4
+        const BOOSTER_WIDTH = 2;
+        const BOOSTER_HEIGHT = 3;
+        const CELL_SIZE = 12;
+        
+        const canvas = document.getElementById('mineCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = FIELD_WIDTH * CELL_SIZE;
+        canvas.height = FIELD_HEIGHT * CELL_SIZE;
+        
+        let buildings = [];
+        let showRanges = true;
+        let draggingBuilding = null;
+        let dragOffset = { x: 0, y: 0 };
+        let placingType = null;
+        let selectedBuilding = null;
+        
+        function loadSuggested() {
+            buildings = [];
+            let id = 0;
+            
+            const spacing = 7;
+            
+            // Mine positions
+            const mineYPositions = [2, 7];
+            const mineXPositions = [];
+            for (let x = 4; x < FIELD_WIDTH - 3; x += spacing) {
+                mineXPositions.push(x);
+            }
+            
+            // Booster positions
+            const boosterYPositions = [5];
+            const boosterXPositions = [];
+            for (let x = 6; x < FIELD_WIDTH - 2; x += spacing) {
+                boosterXPositions.push(x);
+            }
+            
+            // Add mines
+            for (const y of mineYPositions) {
+                for (const x of mineXPositions) {
+                    if (x < FIELD_WIDTH - 2 && y < FIELD_HEIGHT - 2) {
+                        buildings.push({
+                            type: 'mine',
+                            x: x,
+                            y: y,
+                            id: id++
+                        });
+                    }
+                }
+            }
+            
+            // Add boosters
+            for (const y of boosterYPositions) {
+                for (const x of boosterXPositions) {
+                    if (x < FIELD_WIDTH - 1 && y < FIELD_HEIGHT - 1) {
+                        buildings.push({
+                            type: 'booster',
+                            x: x,
+                            y: y,
+                            id: id++
+                        });
+                    }
+                }
+            }
+            
+            render();
+            updateStats();
+            updateBuildingList();
+        }
+        
+        function addBuilding(type) {
+            placingType = type;
+            canvas.style.cursor = 'crosshair';
+        }
+        
+        function clearAll() {
+            buildings = [];
+            selectedBuilding = null;
+            render();
+            updateStats();
+            updateBuildingList();
+        }
+        
+        function toggleRanges() {
+            showRanges = !showRanges;
+            render();
+        }
+        
+        function deleteBuilding(id) {
+            buildings = buildings.filter(b => b.id !== id);
+            if (selectedBuilding && selectedBuilding.id === id) {
+                selectedBuilding = null;
+            }
+            render();
+            updateStats();
+            updateBuildingList();
+        }
+        
+        function isInRange(x, y, buildingX, buildingY, radius) {
+            const dist = Math.sqrt(Math.pow(x - buildingX, 2) + Math.pow(y - buildingY, 2));
+            return dist <= radius;
+        }
+        
+        function isBuildingAt(x, y, building) {
+            if (building.type === 'mine') {
+                // Mine is 4x4 centered
+                return x >= building.x - 2 && x <= building.x + 1 && 
+                       y >= building.y - 2 && y <= building.y + 1;
+            } else {
+                // Booster is 2x3
+                return x >= building.x - 1 && x <= building.x && 
+                       y >= building.y - 1 && y <= building.y + 1;
+            }
+        }
+        
+        function checkBuildingOverlap(x, y, type, excludeBuildingId = null) {
+            for (const building of buildings) {
+                if (building.id === excludeBuildingId) continue;
+                
+                let existingBounds;
+                if (building.type === 'mine') {
+                    existingBounds = { 
+                        minX: building.x - 2, maxX: building.x + 1, 
+                        minY: building.y - 2, maxY: building.y + 1 
+                    };
+                } else {
+                    existingBounds = { 
+                        minX: building.x - 1, maxX: building.x, 
+                        minY: building.y - 1, maxY: building.y + 1 
+                    };
+                }
+                
+                let newBounds;
+                if (type === 'mine') {
+                    newBounds = { 
+                        minX: x - 2, maxX: x + 1, 
+                        minY: y - 2, maxY: y + 1 
+                    };
+                } else {
+                    newBounds = { 
+                        minX: x - 1, maxX: x, 
+                        minY: y - 1, maxY: y + 1 
+                    };
+                }
+                
+                if (!(newBounds.maxX < existingBounds.minX || newBounds.minX > existingBounds.maxX ||
+                      newBounds.maxY < existingBounds.minY || newBounds.minY > existingBounds.maxY)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        
+        function render() {
+            // Clear canvas
+            ctx.fillStyle = '#2C2C2C';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw grid
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.lineWidth = 0.5;
+            for (let x = 0; x <= FIELD_WIDTH; x++) {
+                ctx.beginPath();
+                ctx.moveTo(x * CELL_SIZE, 0);
+                ctx.lineTo(x * CELL_SIZE, canvas.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y <= FIELD_HEIGHT; y++) {
+                ctx.beginPath();
+                ctx.moveTo(0, y * CELL_SIZE);
+                ctx.lineTo(canvas.width, y * CELL_SIZE);
+                ctx.stroke();
+            }
+            
+            // Draw range circles if enabled (only for boosters)
+            if (showRanges) {
+                for (const building of buildings) {
+                    if (building.type === 'booster') {
+                        ctx.beginPath();
+                        ctx.arc(
+                            building.x * CELL_SIZE + CELL_SIZE / 2,
+                            building.y * CELL_SIZE + CELL_SIZE / 2,
+                            BOOSTER_RADIUS * CELL_SIZE,
+                            0,
+                            Math.PI * 2
+                        );
+                        
+                        ctx.strokeStyle = 'rgba(65, 105, 225, 0.6)';
+                        ctx.fillStyle = 'rgba(65, 105, 225, 0.1)';
+                        
+                        ctx.lineWidth = 2;
+                        ctx.setLineDash([5, 5]);
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                    }
+                }
+            }
+            
+            // Draw buildings
+            for (const building of buildings) {
+                if (building.type === 'mine') {
+                    // Mine 4x4
+                    const gradient = ctx.createLinearGradient(
+                        (building.x - 2) * CELL_SIZE,
+                        (building.y - 2) * CELL_SIZE,
+                        (building.x + 1) * CELL_SIZE + CELL_SIZE,
+                        (building.y + 1) * CELL_SIZE + CELL_SIZE
+                    );
+                    gradient.addColorStop(0, '#FFD700');
+                    gradient.addColorStop(1, '#FFA500');
+                    
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(
+                        (building.x - 2) * CELL_SIZE, 
+                        (building.y - 2) * CELL_SIZE, 
+                        4 * CELL_SIZE, 
+                        4 * CELL_SIZE
+                    );
+                    ctx.strokeStyle = selectedBuilding === building ? '#00ff00' : '#B8860B';
+                    ctx.lineWidth = selectedBuilding === building ? 3 : 2;
+                    ctx.strokeRect(
+                        (building.x - 2) * CELL_SIZE, 
+                        (building.y - 2) * CELL_SIZE, 
+                        4 * CELL_SIZE, 
+                        4 * CELL_SIZE
+                    );
+                    
+                    // M label
+                    ctx.fillStyle = 'white';
+                    ctx.font = 'bold 14px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('M', (building.x - 0.5) * CELL_SIZE, (building.y - 0.5) * CELL_SIZE);
+                } else {
+                    // Booster 2x3
+                    const gradient = ctx.createLinearGradient(
+                        (building.x - 1) * CELL_SIZE,
+                        (building.y - 1) * CELL_SIZE,
+                        building.x * CELL_SIZE + CELL_SIZE,
+                        (building.y + 1) * CELL_SIZE + CELL_SIZE
+                    );
+                    gradient.addColorStop(0, '#4169E1');
+                    gradient.addColorStop(1, '#1E90FF');
+                    
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(
+                        (building.x - 1) * CELL_SIZE, 
+                        (building.y - 1) * CELL_SIZE, 
+                        2 * CELL_SIZE, 
+                        3 * CELL_SIZE
+                    );
+                    ctx.strokeStyle = selectedBuilding === building ? '#00ff00' : '#00008B';
+                    ctx.lineWidth = selectedBuilding === building ? 3 : 2;
+                    ctx.strokeRect(
+                        (building.x - 1) * CELL_SIZE, 
+                        (building.y - 1) * CELL_SIZE, 
+                        2 * CELL_SIZE, 
+                        3 * CELL_SIZE
+                    );
+                    
+                    // B label
+                    ctx.fillStyle = 'white';
+                    ctx.font = 'bold 10px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('B', (building.x - 0.5) * CELL_SIZE, building.y * CELL_SIZE);
+                }
+            }
+        }
+        
+        function updateStats() {
+            let mineCount = buildings.filter(b => b.type === 'mine').length;
+            let boosterCount = buildings.filter(b => b.type === 'booster').length;
+            
+            // Calculate coverage - each mine needs to be covered by at least one booster
+            let minesCovered = 0;
+            
+            for (const mine of buildings.filter(b => b.type === 'mine')) {
+                let isCovered = false;
+                
+                for (const booster of buildings.filter(b => b.type === 'booster')) {
+                    // Check if mine center is within booster range
+                    if (isInRange(mine.x, mine.y, booster.x, booster.y, BOOSTER_RADIUS)) {
+                        isCovered = true;
+                        break;
+                    }
+                }
+                
+                if (isCovered) minesCovered++;
+            }
+            
+            const coveragePercent = mineCount > 0 ? ((minesCovered / mineCount) * 100).toFixed(1) : 0;
+            
+            document.getElementById('stats').innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-label">Field Size</div>
+                    <div class="stat-number">${FIELD_WIDTH}×${FIELD_HEIGHT}</div>
+                    <div class="stat-label">${FIELD_WIDTH * FIELD_HEIGHT} studs</div>
+                </div>
+                <div class="stat-card ${coveragePercent == 100 ? 'success' : coveragePercent > 50 ? 'warning' : ''}">
+                    <div class="stat-label">Mines Covered</div>
+                    <div class="stat-number">${minesCovered}/${mineCount}</div>
+                    <div class="stat-label">${coveragePercent}%</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Mines</div>
+                    <div class="stat-number">${mineCount}</div>
+                    <div class="stat-label">4×4 buildings</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Boosters</div>
+                    <div class="stat-number">${boosterCount}</div>
+                    <div class="stat-label">2×3 buildings</div>
+                </div>
+            `;
+            
+            document.getElementById('coverageReport').innerHTML = `
+                <ul style="line-height: 1.8;">
+                    <li><strong>Buildings:</strong> ${mineCount} mines + ${boosterCount} boosters = ${mineCount + boosterCount} total</li>
+                    <li><strong>Mine Coverage:</strong> ${minesCovered}/${mineCount} mines (${coveragePercent}%) have booster coverage</li>
+                    <li><strong>Strategy:</strong> Each mine (4×4) needs to be within booster range (7-stud radius)</li>
+                    ${mineCount - minesCovered > 0 ? `<li style="color: #ff9800;"><strong>⚠ ${mineCount - minesCovered} mines</strong> need booster coverage</li>` : ''}
+                    ${coveragePercent == 100 && mineCount > 0 ? '<li style="color: #56ab2f; font-weight: bold; font-size: 1.1em;">✓ Perfect! All mines have booster coverage!</li>' : ''}
+                </ul>
+            `;
+        }
+        
+        function updateBuildingList() {
+            const mines = buildings.filter(b => b.type === 'mine');
+            const boosters = buildings.filter(b => b.type === 'booster');
+            
+            let html = '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">';
+            
+            html += '<div><strong>Mines (' + mines.length + '):</strong>';
+            mines.forEach((b, i) => {
+                html += `<div class="building-item mine-item">
+                    <span>M${i + 1}: (${b.x}, ${b.y})</span>
+                    <button class="delete-btn" onclick="deleteBuilding(${b.id})">✕</button>
+                </div>`;
+            });
+            html += '</div>';
+            
+            html += '<div><strong>Boosters (' + boosters.length + '):</strong>';
+            boosters.forEach((b, i) => {
+                html += `<div class="building-item booster-item">
+                    <span>B${i + 1}: (${b.x}, ${b.y})</span>
+                    <button class="delete-btn" onclick="deleteBuilding(${b.id})">✕</button>
+                </div>`;
+            });
+            html += '</div></div>';
+            
+            document.getElementById('buildingList').innerHTML = html;
+        }
+        
+        // Mouse events
+        canvas.addEventListener('mousedown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = Math.floor((e.clientX - rect.left) / CELL_SIZE);
+            const mouseY = Math.floor((e.clientY - rect.top) / CELL_SIZE);
+            
+            if (placingType) {
+                if (!checkBuildingOverlap(mouseX, mouseY, placingType)) {
+                    const newBuilding = {
+                        type: placingType,
+                        x: mouseX,
+                        y: mouseY,
+                        id: buildings.length > 0 ? Math.max(...buildings.map(b => b.id)) + 1 : 0
+                    };
+                    buildings.push(newBuilding);
+                    render();
+                    updateStats();
+                    updateBuildingList();
+                } else {
+                    const originalStyle = canvas.style.border;
+                    canvas.style.border = '3px solid red';
+                    setTimeout(() => { canvas.style.border = originalStyle; }, 200);
+                }
+                placingType = null;
+                canvas.style.cursor = 'grab';
+            } else {
+                let found = false;
+                for (const building of buildings) {
+                    if (isBuildingAt(mouseX, mouseY, building)) {
+                        draggingBuilding = building;
+                        selectedBuilding = building;
+                        dragOffset.x = mouseX - building.x;
+                        dragOffset.y = mouseY - building.y;
+                        canvas.style.cursor = 'grabbing';
+                        found = true;
+                        render();
+                        break;
+                    }
+                }
+                
+                if (!found) {
+                    selectedBuilding = null;
+                    render();
+                }
+            }
+        });
+        
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = Math.floor((e.clientX - rect.left) / CELL_SIZE);
+            const mouseY = Math.floor((e.clientY - rect.top) / CELL_SIZE);
+            
+            if (draggingBuilding) {
+                const newX = Math.max(0, Math.min(FIELD_WIDTH - 1, mouseX - dragOffset.x));
+                const newY = Math.max(0, Math.min(FIELD_HEIGHT - 1, mouseY - dragOffset.y));
+                
+                if (!checkBuildingOverlap(newX, newY, draggingBuilding.type, draggingBuilding.id)) {
+                    draggingBuilding.x = newX;
+                    draggingBuilding.y = newY;
+                    
+                    render();
+                    updateStats();
+                    updateBuildingList();
+                }
+            }
+        });
+        
+        canvas.addEventListener('mouseup', () => {
+            draggingBuilding = null;
+            canvas.style.cursor = placingType ? 'crosshair' : 'grab';
+        });
+        
+        canvas.addEventListener('mouseleave', () => {
+            draggingBuilding = null;
+            canvas.style.cursor = 'grab';
+        });
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+                return;
+            }
+            
+            switch(e.key) {
+                case '1':
+                    addBuilding('mine');
+                    break;
+                case '2':
+                    addBuilding('booster');
+                    break;
+                case 'r':
+                case 'R':
+                    toggleRanges();
+                    break;
+                case 'Delete':
+                case 'Backspace':
+                    if (selectedBuilding) {
+                        deleteBuilding(selectedBuilding.id);
+                        selectedBuilding = null;
+                    }
+                    break;
+                case 'Escape':
+                    if (placingType) {
+                        placingType = null;
+                        canvas.style.cursor = 'grab';
+                    } else {
+                        selectedBuilding = null;
+                        render();
+                    }
+                    break;
+            }
+        });
+        
+        // Initialize
+        render();
+        updateStats();
+        updateBuildingList();
+    </script>
+</body>
+</html>
